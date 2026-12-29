@@ -1,0 +1,31 @@
+[Unit]
+Description=Pult-Vermittler (Tablet-Steuerung für reveal.js-Präsentationen)
+After=network.target
+
+[Service]
+ExecStart=/opt/pult/deno run --no-prompt --no-remote --allow-net=127.0.0.1:8095 --allow-env=PULT_HERKUNFT,PULT_HOST,PULT_PORT /opt/pult/server.ts --vermittler
+Environment=PULT_PORT=8095
+EnvironmentFile=/opt/pult/pult.env
+Environment=DENO_DIR=/var/cache/pult DENO_NO_UPDATE_CHECK=1
+DynamicUser=yes
+CacheDirectory=pult
+Restart=always
+RestartSec=2
+MemoryMax=256M
+CPUQuota=50%
+TasksMax=64
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

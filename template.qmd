@@ -1,0 +1,90 @@
+---
+title: "Folien vom Tablet steuern"
+subtitle: "Beispielpräsentation für das Pult"
+lang: de
+format:
+  revealjs:
+    width: 1600
+    height: 900
+    slide-number: true
+revealjs-plugins:
+  - pult
+# Nur für Präsentationen auf einer eigenen Website mit eigenem Vermittler, siehe server/ANLEITUNG.md im Repo:
+# include-in-header:
+#   text: |
+#     <meta name="pult-vermittler" content="wss://pult.example.org/ws">
+---
+
+## So geht es los
+
+- Taste `S` öffnet die Sprecheransicht als eigenes Fenster
+- Taste `T` zeigt den QR-Code für das Tablet
+- Weiter mit den Knöpfen, den Pfeiltasten oder der Fernbedienung
+
+::: notes
+Diese Notizen stehen nur auf dem Tablet und in der Sprecheransicht.
+
+::: {.stichworte}
+Begrüßung, Thema, Ablauf
+:::
+
+[Diese Wendung]{.anker} ist zum Festhalten beim Sprechen, [71 Prozent]{.exakt} muss genau so fallen.
+[Diesen Satz spreche ich wörtlich.]{.woertlich}
+
+Regie: Kurz warten, dann weiter.
+:::
+
+## Zeigen, ohne zu malen
+
+| Am Tablet | Auf der Leinwand |
+|-----------|------------------|
+| Finger auf die Vorschau legen | ein Lichtpunkt an derselben Stelle |
+| Finger loslassen | der Punkt verschwindet |
+| „Schwarz“ drücken | die Leinwand wird dunkel |
+
+::: notes
+Den Finger auf die Tabelle in der Vorschau legen und langsam von Zeile zu Zeile fahren.
+:::
+
+## Ein Film mit Haltepunkten
+
+```{=html}
+<video controls preload="auto" data-halte="15,25" style="width:1200px">
+  <source src="beispielfilm.mp4" type="video/mp4">
+  <source src="beispielfilm.webm" type="video/webm">
+</video>
+```
+
+::: notes
+Der Film hält bei 15 und bei 25 Sekunden von selbst an.
+
+Start, Anhalten und Springen gehen vom Tablet aus.
+:::
+
+## Schritt für Schritt
+
+::: incremental
+- Auch einzelne Punkte
+- erscheinen nacheinander
+- und das Tablet zieht mit
+:::
+
+::: notes
+Das Tablet zeigt immer denselben Stand wie die Leinwand.
+:::
+
+## Übersicht
+
+Ein Tippen auf die Foliennummer am Tablet öffnet die Liste aller Folien.
+
+::: notes
+Von hier aus zurück zur ersten Folie springen.
+:::
+
+## Ende
+
+Eigene Folien an die Stelle dieser Beispiele setzen, dann `quarto render`.
+
+::: notes
+Geschafft.
+:::
