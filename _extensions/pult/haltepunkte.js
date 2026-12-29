@@ -1,8 +1,8 @@
-// Filme mit data-halte="Sekunden,Sekunden,…" halten an diesen Stellen von selbst an.
+// Filme mit data-halte="Sekunden,Sekunden,…" (oder data-stops) halten an diesen Stellen von selbst an.
 // Weiter mit Klick ins Bild oder auf Play. Wer zurückspult, bekommt die späteren Halte wieder.
 (function () {
   function einrichten(v) {
-    var halte = v.dataset.halte.split(',').map(Number).sort(function (a, b) { return a - b; });
+    var halte = (v.dataset.halte || v.dataset.stops).split(',').map(Number).sort(function (a, b) { return a - b; });
     var erledigt = {};
     var vorlauf = 0.08;
     function pruefen() {
@@ -29,5 +29,5 @@
       halte.forEach(function (h) { if (h > t + 0.01) { erledigt[h] = false; } });
     });
   }
-  document.querySelectorAll('video[data-halte]').forEach(einrichten);
+  document.querySelectorAll('video[data-halte],video[data-stops]').forEach(einrichten);
 })();

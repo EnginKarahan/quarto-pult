@@ -12,11 +12,17 @@ window.RevealPult = window.RevealPult || { id: "pult", init: function () {} };
   "use strict";
   if (window.__pult) return;
   // Vermittler im Internet, nur für Präsentationen auf einer Website. Der Folienserver am Laptop bringt seinen eigenen mit.
-  // Eine Präsentation kann ihren eigenen nennen: <meta name="pult-vermittler" content="wss://pult.example.org/ws">
+  // Eine Präsentation kann ihren eigenen nennen: <meta name="pult-relay" content="wss://pult.example.org/ws">
   var VERMITTLER = "";
   var STARTEN = "quarto run _extensions/EnginKarahan/pult/server.ts"; // Befehl für den Folienserver, wie ihn die Tafel nennt
-  var eigener = document.querySelector('meta[name="pult-vermittler"]');
-  if (eigener && /^wss:\/\//.test(eigener.content)) VERMITTLER = eigener.content;
+  if (/^wss:\/\//.test(angabe("relay"))) VERMITTLER = angabe("relay");
+  // Sprache der Oberfläche: feste Vorgabe, sonst <meta name="pult-lang" content="de">, sonst die Sprache der Präsentation.
+  // Die Übersetzungen stehen in sprachen.js, Englisch springt ein, wo eine Sprache oder ein Text fehlt.
+  var SPRACHE = "";
+  var sprache = (SPRACHE || angabe("lang") || document.documentElement.lang || "en").slice(0, 2).toLowerCase(), alle = window.PULT_SPRACHEN || {};
+  function angabe(name) { var m = document.querySelector('meta[name="pult-' + name + '"]'); return m ? m.content : ""; }
+  /** Text in der Sprache der Oberfläche. Im Code stehen die deutschen Texte. */
+  function wort(text) { return sprache === "de" ? text : (alle[sprache] || {})[text] || (alle.en || {})[text] || text; }
 
   var frage = new URLSearchParams(location.search);
   if (frage.has("pultvorschau")) { window.__pult = "vorschau"; vorschau(); return; }
@@ -152,7 +158,7 @@ window.RevealPult = window.RevealPult || { id: "pult", init: function () {} };
 
     revealBereit(window, function (r) {
       R = r;
-      if (R.registerKeyboardShortcut) R.registerKeyboardShortcut("T", "Tablet verbinden (Pult)");
+      if (R.registerKeyboardShortcut) R.registerKeyboardShortcut("T", wort("Tablet verbinden (Pult)"));
       // Auch der Menüpunkt „Speaker View“ öffnet die eigene Ansicht, die ursprüngliche bleibt mit Umschalt+S erreichbar
       var notizenPlugin = R.getPlugin && R.getPlugin("notes");
       if (notizenPlugin && notizenPlugin.open) {
@@ -235,7 +241,7 @@ window.RevealPult = window.RevealPult || { id: "pult", init: function () {} };
       return v;
     }
     function halte(v) {
-      return (v.dataset.halte || "").split(",").map(Number).filter(function (z) { return z > 0; }).sort(function (a, b) { return a - b; }).slice(0, 40);
+      return (v.dataset.halte || v.dataset.stops || "").split(",").map(Number).filter(function (z) { return z > 0; }).sort(function (a, b) { return a - b; }).slice(0, 40);
     }
     function stand() {
       if (!leitung && !fenster || !R) return;
@@ -268,7 +274,7 @@ window.RevealPult = window.RevealPult || { id: "pult", init: function () {} };
         if (v.ended) v.currentTime = 0;
         var t0 = v.currentTime, aufHalt = halte(v).some(function (z) { return Math.abs(z - t0) < 0.1; }), p = v.play();
         if (p) p.catch(function (e) {
-          if (e && e.name === "NotAllowedError") senden({ v: "hinweis", text: "Am Laptop einmal in die Folie klicken, dann darf der Film starten" });
+          if (e && e.name === "NotAllowedError") senden({ v: "hinweis", text: wort("Am Laptop einmal in die Folie klicken, dann darf der Film starten") });
         });
         // Steht der Film genau auf einem Haltepunkt, hält ihn die Haltelogik der Präsentation sofort wieder an
         if (aufHalt) setTimeout(function () { if (v.paused && Math.abs(v.currentTime - t0) < 0.15) { var q = v.play(); if (q) q.catch(function () {}); } }, 250);
@@ -304,14 +310,15 @@ window.RevealPult = window.RevealPult || { id: "pult", init: function () {} };
     function tafelAuf() {
       tafel = document.createElement("div");
       tafel.id = "pult-tafel";
+      tafel.lang = sprache;
       document.body.appendChild(tafel);
       var s = tafel.attachShadow ? tafel.attachShadow({ mode: "open" }) : tafel;
       s.innerHTML = "<style>:host{all:initial}.g{position:fixed;inset:0;z-index:2147483100;background:rgba(10,12,18,.82);display:flex;align-items:center;justify-content:center;" +
         "font:18px/1.45 system-ui,'Segoe UI',Roboto,sans-serif;color:#1d1d1b}.k{background:#fff;border-radius:14px;padding:28px 32px;display:flex;gap:32px;align-items:center;max-width:min(860px,92vw)}" +
         ".q{width:300px;height:300px;flex:none}.q svg{width:100%;height:100%;display:block}.q[hidden]{display:none}h2{margin:0 0 .4em;font-size:26px;line-height:1.2}p{margin:0 0 .7em}" +
         ".l{font-weight:600}.l.gut{color:#1c7a3d}.l.warn{color:#a8480c}button{font:inherit;padding:.45em .9em;margin:.3em .5em 0 0;border:1px solid #b9bcc4;border-radius:8px;background:#fff;color:inherit;cursor:pointer}" +
-        "a{color:#0f1c44;word-break:break-all;font-size:14px}</style><div class='g'><div class='k'><div class='q' hidden></div><div><h2>Tablet verbinden</h2><div class='t'></div>" +
-        "<p class='l' role='status'></p><button class='neu' hidden>Neuer Code</button><button class='netz' hidden>Anderes Netz</button><button class='zu'>Schließen (T)</button></div></div></div>";
+        "a{color:#0f1c44;word-break:break-all;font-size:14px}</style><div class='g'><div class='k'><div class='q' hidden></div><div><h2>" + wort("Tablet verbinden") + "</h2><div class='t'></div>" +
+        "<p class='l' role='status'></p><button class='neu' hidden>" + wort("Neuer Code") + "</button><button class='netz' hidden>" + wort("Anderes Netz") + "</button><button class='zu'>" + wort("Schließen (T)") + "</button></div></div></div>";
       s.querySelector(".zu").onclick = tafelZu;
       s.querySelector(".g").onclick = function (e) { if (e.target === e.currentTarget) tafelZu(); };
       s.querySelector(".neu").onclick = function () { neuerRaum().then(function () { code(); lage(); }); };
@@ -319,10 +326,10 @@ window.RevealPult = window.RevealPult || { id: "pult", init: function () {} };
       tafel.nr = 0;
       if (!vermittler()) {
         text(location.protocol === "https:"
-          ? ["Für diese Website ist kein Vermittler eingetragen, das Tablet lässt sich hier nicht verbinden.",
-            "Es geht mit dem Folienserver am Laptop, im Ordner der Präsentation mit", STARTEN]
-          : ["Diese Präsentation liegt nur auf diesem Laptop, das Tablet kann sie so nicht öffnen.",
-            "Entweder die Fassung auf der Website öffnen oder den Folienserver starten, im Ordner der Präsentation mit", STARTEN]);
+          ? [wort("Für diese Website ist kein Vermittler eingetragen, das Tablet lässt sich hier nicht verbinden."),
+            wort("Es geht mit dem Folienserver am Laptop, im Ordner der Präsentation mit"), STARTEN]
+          : [wort("Diese Präsentation liegt nur auf diesem Laptop, das Tablet kann sie so nicht öffnen."),
+            wort("Entweder die Fassung auf der Website öffnen oder den Folienserver starten, im Ordner der Präsentation mit"), STARTEN]);
         return;
       }
       if (leitung) tafelFuellen(); else neuerRaum().then(tafelFuellen);
@@ -334,12 +341,12 @@ window.RevealPult = window.RevealPult || { id: "pult", init: function () {} };
       else fetch(folienserver() + "pult-info").then(function (a) { if (!a.ok) throw 0; return a.json(); }).then(function (i) {
         if (!tafel) return;
         tafel.adressen = i.adressen;
-        if (!i.adressen.length) return text(["Der Laptop ist in keinem Netz. Hotspot einschalten oder WLAN verbinden, dann noch einmal T drücken."]);
+        if (!i.adressen.length) return text([wort("Der Laptop ist in keinem Netz. Hotspot einschalten oder WLAN verbinden, dann noch einmal T drücken.")]);
         var b = s.querySelector(".netz");
         b.hidden = i.adressen.length < 2;
         b.onclick = function () { tafel.nr = (tafel.nr + 1) % tafel.adressen.length; code(); };
         code();
-      }).catch(function () { if (tafel) text(["Den Code zeigt nur der Laptop, auf dem der Folienserver läuft."]); });
+      }).catch(function () { if (tafel) text([wort("Den Code zeigt nur der Laptop, auf dem der Folienserver läuft.")]); });
       lage();
     }
     function text(absaetze) {
@@ -360,20 +367,20 @@ window.RevealPult = window.RevealPult || { id: "pult", init: function () {} };
       feld.innerHTML = q.createSvgTag({ cellSize: 4, margin: 8, scalable: true });
       feld.hidden = drueben; // im Vortrag steht der Code sonst noch einmal für alle auf der Leinwand
       tafel.s.querySelector(".neu").hidden = false;
-      tafel.s.querySelector(".neu").textContent = drueben ? "Anderes Tablet verbinden" : "Neuer Code";
-      if (drueben) text(["Alles in Ordnung, es ist nichts zu tun."]);
-      else text(folienserver() ? ["Das Tablet muss im selben Netz sein wie dieser Laptop (" + a.hostname + ").", "QR-Code mit der Kamera scannen und im Browser öffnen."]
-        : ["QR-Code mit der Kamera des Tablets scannen und im Browser öffnen.", "Ist die Präsentation mit einem Passwort geschützt, am Tablet dasselbe eingeben."]);
+      tafel.s.querySelector(".neu").textContent = drueben ? wort("Anderes Tablet verbinden") : wort("Neuer Code");
+      if (drueben) text([wort("Alles in Ordnung, es ist nichts zu tun.")]);
+      else text(folienserver() ? [wort("Das Tablet muss im selben Netz sein wie dieser Laptop") + " (" + a.hostname + ").", wort("QR-Code mit der Kamera scannen und im Browser öffnen.")]
+        : [wort("QR-Code mit der Kamera des Tablets scannen und im Browser öffnen."), wort("Ist die Präsentation mit einem Passwort geschützt, am Tablet dasselbe eingeben.")]);
     }
     function lage() {
       if (!tafel) return;
       var l = tafel.s.querySelector(".l"), t, k = "";
       if (!vermittler()) t = "";
-      else if (!leitung) { t = "Der Code gilt nicht mehr, bitte einen neuen holen."; k = "warn"; }
-      else if (drueben) { t = "Tablet verbunden"; k = "gut"; }
-      else if (leitung.offen) t = "Warte auf das Tablet …";
-      else if (leitung.voll) { t = "Der Vermittler ist gerade voll, versuche es weiter …"; k = "warn"; }
-      else { t = folienserver() ? "Der Folienserver antwortet nicht" : "Keine Verbindung zum Vermittler im Internet, versuche es weiter …"; k = "warn"; }
+      else if (!leitung) { t = wort("Der Code gilt nicht mehr, bitte einen neuen holen."); k = "warn"; }
+      else if (drueben) { t = wort("Tablet verbunden"); k = "gut"; }
+      else if (leitung.offen) t = wort("Warte auf das Tablet …");
+      else if (leitung.voll) { t = wort("Der Vermittler ist gerade voll, versuche es weiter …"); k = "warn"; }
+      else { t = folienserver() ? wort("Der Folienserver antwortet nicht") : wort("Keine Verbindung zum Vermittler im Internet, versuche es weiter …"); k = "warn"; }
       l.textContent = t;
       l.className = "l " + k;
     }
@@ -416,18 +423,21 @@ window.RevealPult = window.RevealPult || { id: "pult", init: function () {} };
     var adresse = new URL(location.href);
     adresse.hash = "";
     adresse.search = "?receiver&pultvorschau=1&progress=false&history=false&hash=false&controls=false&transition=none&backgroundTransition=none&autoSlide=0&mouseWheel=false&keyboard=false&touch=false";
-    document.documentElement.innerHTML = "<head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'><title>" + (lokal ? "Sprecheransicht" : "Pult") + "</title><style>" + TABLET_STIL() + "</style></head>" +
-      "<body><header><button id='nr' aria-label='Alle Folien'>…</button><span id='lage' role='status'>Verbinde …</span><span id='uhrzeit'></span><button id='uhr' aria-label='Vortragsuhr'>0:00</button><button id='null' hidden aria-label='Uhr zurücksetzen'>↺</button>" +
-      "<button id='kleiner' aria-label='Schrift kleiner'>A−</button><button id='groesser' aria-label='Schrift größer'>A+</button><button id='ansicht'>Folie groß</button><button id='voll'>Vollbild</button></header>" +
-      "<main><section id='links'><div id='rahmen'><iframe id='jetzt' title='Aktuelle Folie'></iframe><div id='flaeche'><i id='punkt'></i></div><div id='schwarzbild' hidden>Leinwand ist schwarz</div></div>" +
-      "<div id='farben' role='group' aria-label='Zeigerfarbe'>" + (lokal ? "<button id='laser' aria-pressed='false'>Zeiger aus</button><span>Farbe wählen und mit der Maus über die Folie fahren</span>" : "<span>Zeiger: Finger auf die Folie legen</span>") + "<button data-c='#ff1a1a' style='--c:#ff1a1a' aria-label='Rot'></button><button data-c='#00d04a' style='--c:#00d04a' aria-label='Grün'></button><button data-c='#ffd000' style='--c:#ffd000' aria-label='Gelb'></button><button data-c='#2f7bff' style='--c:#2f7bff' aria-label='Blau'></button></div>" +
-      "<div id='film' hidden><div id='zeit'><b></b><i></i></div><div class='reihe'><button id='f-zurueck'>−10 s</button><button id='f-spiel'>▶ Film</button><button id='f-vor'>+10 s</button><button id='f-halt' hidden>Nächster Halt</button><span id='f-text'></span></div></div>" +
-      "<div id='danach'><div class='klein'><iframe id='naechste' title='Nächste Folie'></iframe></div><div><small>Danach</small><p id='danach-titel'></p></div></div></section>" +
+    var eigeneSprache = document.documentElement.lang; // die Notizen bleiben in der Sprache der Präsentation
+    document.documentElement.lang = sprache;
+    document.documentElement.innerHTML = "<head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'><title>" + (lokal ? wort("Sprecheransicht") : "Pult") + "</title><style>" + TABLET_STIL() + "</style></head>" +
+      "<body><header><button id='nr' aria-label='" + wort("Alle Folien") + "'>…</button><span id='lage' role='status'>" + wort("Verbinde …") + "</span><span id='uhrzeit'></span><button id='uhr' aria-label='" + wort("Vortragsuhr") + "'>0:00</button><button id='null' hidden aria-label='" + wort("Uhr zurücksetzen") + "'>↺</button>" +
+      "<button id='kleiner' aria-label='" + wort("Schrift kleiner") + "'>A−</button><button id='groesser' aria-label='" + wort("Schrift größer") + "'>A+</button><button id='ansicht'>" + wort("Folie groß") + "</button><button id='voll'>" + wort("Vollbild") + "</button></header>" +
+      "<main><section id='links'><div id='rahmen'><iframe id='jetzt' title='" + wort("Aktuelle Folie") + "'></iframe><div id='flaeche'><i id='punkt'></i></div><div id='schwarzbild' hidden>" + wort("Leinwand ist schwarz") + "</div></div>" +
+      "<div id='farben' role='group' aria-label='" + wort("Zeigerfarbe") + "'>" + (lokal ? "<button id='laser' aria-pressed='false'>" + wort("Zeiger aus") + "</button><span>" + wort("Farbe wählen und mit der Maus über die Folie fahren") + "</span>" : "<span>" + wort("Zeiger: Finger auf die Folie legen") + "</span>") + "<button data-c='#ff1a1a' style='--c:#ff1a1a' aria-label='" + wort("Rot") + "'></button><button data-c='#00d04a' style='--c:#00d04a' aria-label='" + wort("Grün") + "'></button><button data-c='#ffd000' style='--c:#ffd000' aria-label='" + wort("Gelb") + "'></button><button data-c='#2f7bff' style='--c:#2f7bff' aria-label='" + wort("Blau") + "'></button></div>" +
+      "<div id='film' hidden><div id='zeit'><b></b><i></i></div><div class='reihe'><button id='f-zurueck'>−10 s</button><button id='f-spiel'>" + wort("▶ Film") + "</button><button id='f-vor'>+10 s</button><button id='f-halt' hidden>" + wort("Nächster Halt") + "</button><span id='f-text'></span></div></div>" +
+      "<div id='danach'><div class='klein'><iframe id='naechste' title='" + wort("Nächste Folie") + "'></iframe></div><div><small>" + wort("Danach") + "</small><p id='danach-titel'></p></div></div></section>" +
       "<section id='notizen' tabindex='-1'></section></main>" +
-      "<footer><button id='zurueck'>◀ Zurück</button><button id='schwarz'>Schwarz</button><button id='vor'>Weiter ▶</button></footer>" +
-      "<div id='liste' hidden><div class='kopf'><b>Alle Folien</b><button id='liste-zu'>Schließen</button></div><ol></ol></div><div id='hinweis' role='alert' hidden></div></body>";
+      "<footer><button id='zurueck'>" + wort("◀ Zurück") + "</button><button id='schwarz'>" + wort("Schwarz") + "</button><button id='vor'>" + wort("Weiter ▶") + "</button></footer>" +
+      "<div id='liste' hidden><div class='kopf'><b>" + wort("Alle Folien") + "</b><button id='liste-zu'>" + wort("Schließen") + "</button></div><ol></ol></div><div id='hinweis' role='alert' hidden></div></body>";
 
     var $ = function (i) { return document.getElementById(i); };
+    $("notizen").lang = eigeneSprache;
     var V = null, N = null, folien = [], stand = null, leitung = null, drueben = false, laeuft = false, letzterPuls = 0, ende = "", ersetzt = false;
     var schluessel = lesen("localStorage", "schluessel:" + raum) || kennung();
     merken("localStorage", "schluessel:" + raum, schluessel);
@@ -445,7 +455,7 @@ window.RevealPult = window.RevealPult || { id: "pult", init: function () {} };
       }
       function nochmal() {
         if (da) return;
-        if (mal >= 3) hinweis("Die Folien laden nicht richtig, ich versuche es weiter. Blättern geht trotzdem.");
+        if (mal >= 3) hinweis(wort("Die Folien laden nicht richtig, ich versuche es weiter. Blättern geht trotzdem."));
         los();
       }
       f.addEventListener("load", function () {
@@ -466,13 +476,13 @@ window.RevealPult = window.RevealPult || { id: "pult", init: function () {} };
       rahmenLaden("naechste", function (R2) { N = R2; anwenden(); });
     });
 
-    if (lokal ? !window.opener : !/^[A-Za-z0-9_-]{22}$/.test(raum)) ende = lokal ? "Bitte in der Präsentation die Taste S drücken" : "Kein gültiger Code, bitte neu scannen";
+    if (lokal ? !window.opener : !/^[A-Za-z0-9_-]{22}$/.test(raum)) ende = lokal ? wort("Bitte in der Präsentation die Taste S drücken") : wort("Kein gültiger Code, bitte neu scannen");
     else {
       var bei = {
         // Ob der Laptop wirklich antwortet, zeigt erst sein Puls. Der Vermittler hält einen verschwundenen noch eine Weile für da.
         verbunden: function () { drueben = false; leitung.senden({ v: "puls", z: Date.now(), neu: 1 }); lage(); },
         getrennt: function () { drueben = false; lage(); },
-        abgewiesen: function (c) { ersetzt = c === 4005; ende = ersetzt ? "Läuft in einem anderen Tab, hier tippen zum Übernehmen" : "Schon mit einem anderen Tablet verbunden, am Laptop einen neuen Code holen"; drueben = false; lage(); },
+        abgewiesen: function (c) { ersetzt = c === 4005; ende = ersetzt ? wort("Läuft in einem anderen Tab, hier tippen zum Übernehmen") : wort("Schon mit einem anderen Tablet verbunden, am Laptop einen neuen Code holen"); drueben = false; lage(); },
         unbekannt: function () { drueben = false; lage(); },
         meldung: function (m) {
           if (m.v === "stand") { drueben = true; letzterPuls = Date.now(); stand = m; anwenden(); lage(); }
@@ -493,7 +503,7 @@ window.RevealPult = window.RevealPult || { id: "pult", init: function () {} };
     function lage() {
       var l = $("lage"), an = leitung && leitung.offen && drueben;
       l.className = an ? "gut" : "warn";
-      l.textContent = ende || (an ? V ? "Verbunden" : "Verbunden, Folien und Notizen laden noch …" : leitung && leitung.offen ? (lokal ? "Präsentation" : "Laptop") + " antwortet nicht, du blätterst nur hier" : lokal ? "Präsentation ist zu, du blätterst nur hier" : "Getrennt, du blätterst nur hier");
+      l.textContent = ende || (an ? V ? wort("Verbunden") : wort("Verbunden, Folien und Notizen laden noch …") : leitung && leitung.offen ? wort(lokal ? "Präsentation antwortet nicht, du blätterst nur hier" : "Laptop antwortet nicht, du blätterst nur hier") : lokal ? wort("Präsentation ist zu, du blätterst nur hier") : wort("Getrennt, du blätterst nur hier"));
       document.body.classList.toggle("allein", !an);
       if (!an) { stand = null; $("film").hidden = true; $("schwarzbild").hidden = true; }
     }
@@ -523,7 +533,7 @@ window.RevealPult = window.RevealPult || { id: "pult", init: function () {} };
       folien = V.getSlides().map(function (f) {
         var i = V.getIndices(f), k = f.querySelector("h1,h2,h3"), t = sauber(k && k.textContent);
         if (!t) { var c = f.cloneNode(true); [].forEach.call(c.querySelectorAll("aside,script,style,svg"), function (x) { x.remove(); }); t = sauber(c.textContent).slice(0, 80); }
-        return { h: i.h, i: i.v || 0, titel: t || "Folie ohne Titel" };
+        return { h: i.h, i: i.v || 0, titel: t || wort("Folie ohne Titel") };
       });
       var ol = $("liste").querySelector("ol");
       ol.textContent = "";
@@ -553,7 +563,7 @@ window.RevealPult = window.RevealPult || { id: "pult", init: function () {} };
       }
       var n = nummer(), hier = [s.indexh, s.indexv, s.indexf].join();
       $("nr").textContent = (n + 1) + " / " + folien.length;
-      $("danach-titel").textContent = folien[n + 1] ? folien[n + 1].titel : "Letzte Folie";
+      $("danach-titel").textContent = folien[n + 1] ? folien[n + 1].titel : wort("Letzte Folie");
       if (N && danach !== hier) { danach = hier; N.setState(s); N.next(); }
       $("schwarzbild").hidden = !(stand && stand.schwarz);
       $("schwarz").setAttribute("aria-pressed", String(!!(stand && stand.schwarz)));
@@ -575,8 +585,11 @@ window.RevealPult = window.RevealPult || { id: "pult", init: function () {} };
       if (quelle) {
         kopie = document.importNode(quelle, true);
         [].forEach.call(kopie.querySelectorAll("script,style,iframe,video,audio"), function (x) { x.remove(); });
-        [].forEach.call(kopie.querySelectorAll("p"), function (p) { if (/^\s*Regie\b/.test(p.textContent)) p.classList.add("regie"); });
-      } else kopie.innerHTML = html || "<p class='leer'>Keine Notizen zu dieser Folie</p>";
+        [].forEach.call(kopie.querySelectorAll("p"), function (p) { if (/^\s*(Regie|Cue)\b/.test(p.textContent)) p.classList.add("regie"); });
+        [["keywords", "stichworte"], ["phrase", "anker"], ["exact", "exakt"], ["verbatim", "woertlich"]].forEach(function (n) {
+          [].forEach.call(kopie.querySelectorAll("." + n[0]), function (x) { x.classList.add(n[1]); });
+        });
+      } else kopie.innerHTML = html || "<p class='leer'>" + wort("Keine Notizen zu dieser Folie") + "</p>";
       var neu = n + "|" + kopie.innerHTML;
       if (neu === gezeigt) return;
       gezeigt = neu;
@@ -598,7 +611,7 @@ window.RevealPult = window.RevealPult || { id: "pult", init: function () {} };
       var bild = V.getCurrentSlide().querySelector("video");
       if (!bild && V.getSlideBackground) { var h = V.getSlideBackground(V.getCurrentSlide()); bild = h ? h.querySelector("video") : null; }
       if (!f) { if (bild && bild.preload === "none") { bild.preload = "metadata"; } return; }
-      $("f-spiel").textContent = f.an ? "❚❚ Anhalten" : "▶ Film";
+      $("f-spiel").textContent = f.an ? wort("❚❚ Anhalten") : wort("▶ Film");
       $("f-text").textContent = mmss(f.t) + " / " + mmss(f.d);
       $("zeit").firstChild.style.width = (f.d ? 100 * f.t / f.d : 0) + "%";
       $("zeit").lastChild.innerHTML = f.d ? f.halte.map(function (z) { return "<u style='left:" + (100 * z / f.d) + "%'></u>"; }).join("") : "";
@@ -658,7 +671,7 @@ window.RevealPult = window.RevealPult || { id: "pult", init: function () {} };
     }
     function laserSetzen(an) {
       laser = an;
-      $("laser").textContent = an ? "Zeiger an" : "Zeiger aus";
+      $("laser").textContent = an ? wort("Zeiger an") : wort("Zeiger aus");
       $("laser").setAttribute("aria-pressed", String(an));
       $("laser").style.setProperty("--c", farbe);
       $("flaeche").classList.toggle("laser", an);
@@ -738,7 +751,7 @@ window.RevealPult = window.RevealPult || { id: "pult", init: function () {} };
     $("groesser").onclick = function () { schrift(2); };
     function ansicht(an) {
       document.body.classList.toggle("folie-gross", an);
-      $("ansicht").textContent = an ? "Notizen groß" : "Folie groß";
+      $("ansicht").textContent = an ? wort("Notizen groß") : wort("Folie groß");
       merken("localStorage", "ansicht", an ? 1 : 0);
     }
     ansicht(lesen("localStorage", "ansicht") === "1");
@@ -769,12 +782,12 @@ window.RevealPult = window.RevealPult || { id: "pult", init: function () {} };
     var riegel = false;
     function verriegeln() { if (!riegel) { riegel = true; history.pushState(null, "", location.href); } }
     if (!lokal) document.addEventListener("click", verriegeln, true);
-    if (!lokal) window.addEventListener("popstate", function () { riegel = false; verriegeln(); hinweis("Zurück ist hier gesperrt. Zum Verlassen den Tab schließen."); });
+    if (!lokal) window.addEventListener("popstate", function () { riegel = false; verriegeln(); hinweis(wort("Zurück ist hier gesperrt. Zum Verlassen den Tab schließen.")); });
 
     // ---- Bildschirm anlassen. Das erlaubt der Browser nur über https, im Hotspot also nicht.
     var sperre = null, bitte = false, gewarnt = false;
     function warnen() {
-      if (!gewarnt) { gewarnt = true; hinweis("Der Bildschirm bleibt hier nicht von selbst an. Bitte in den Einstellungen des Tablets das Display-Timeout verlängern."); }
+      if (!gewarnt) { gewarnt = true; hinweis(wort("Der Bildschirm bleibt hier nicht von selbst an. Bitte in den Einstellungen des Tablets das Display-Timeout verlängern.")); }
     }
     function wachHalten() {
       if (lokal && !navigator.wakeLock) return;

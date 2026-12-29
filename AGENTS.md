@@ -1,134 +1,147 @@
-# Anweisungen für KI-Assistenten
+# Instructions for AI assistants
 
-Diese Datei richtet sich an KI-Programmierassistenten, die die Erweiterung für jemanden einbauen, anpassen oder weiterentwickeln.
-Antworte in der Sprache der Person. Die meisten, die das hier benutzen, halten Vorträge und programmieren nicht. Erkläre deshalb in
-einfachen Worten, was du tust und was sie beim Vortrag drücken müssen.
+This file is for AI coding assistants that install, adapt or develop this extension for someone. Answer in the person's language. Most
+people who use it give talks and do not write code. Explain in plain words what you are doing and which keys they press during a talk.
 
-## Worum es geht
+Identifiers, comments and test output in this repository are in German. Keep that when you change existing files. The interface itself
+is translated, see "Language" below.
 
-Eine reveal.js-Präsentation läuft auf dem Laptop und dem Beamer. Ein Tablet oder ein zweites Fenster am Laptop zeigt Notizen,
-Vorschau und Uhr und steuert die Leinwand. Im Browser ist das reines JavaScript ohne Bausteine von Dritten, mit Ausnahme von
-`qrcode.js`. Der Server ist eine einzelne TypeScript-Datei für Deno, das Quarto mitbringt.
+## What this is about
 
-| Datei | Aufgabe |
+A reveal.js presentation runs on the laptop and the projector. A tablet, or a second window on the laptop, shows notes, preview and
+timer and controls the screen. In the browser this is plain JavaScript without third-party modules, except for `qrcode.js`. The server is
+a single TypeScript file for Deno, which comes with Quarto.
+
+| File | Purpose |
 |---|---|
-| `_extensions/pult/pult.js` | Leinwand, Tablet, Sprecheransicht und Vorschau in einer Datei |
-| `_extensions/pult/haltepunkte.js` | hält Filme an den Sekunden aus `data-halte` an |
-| `_extensions/pult/qrcode.js` | erzeugt den QR-Code (fremder Code, nicht ändern) |
-| `_extensions/pult/server.ts` | Folienserver am Laptop, mit `--vermittler` auch der Vermittler im Internet |
-| `template.qmd` | Beispielpräsentation, zugleich Grundlage der Tests |
-| `server/` | Anleitung und Vorlagen für einen eigenen Vermittler |
-| `tests/` | Tests mit echtem Browser |
+| `_extensions/pult/pult.js` | screen (*Leinwand*), tablet, speaker view (*Sprecheransicht*) and preview (*Vorschau*) in one file |
+| `_extensions/pult/sprachen.js` | translations of the interface |
+| `_extensions/pult/haltepunkte.js` | pauses videos at the seconds given in `data-stops` or `data-halte` |
+| `_extensions/pult/qrcode.js` | creates the QR code (third-party, do not change) |
+| `_extensions/pult/server.ts` | slide server on the laptop, with `--vermittler` also the relay on the internet |
+| `template.qmd`, `beispiel.qmd` | example presentation in English and German, also the basis of the tests |
+| `server/` | guide and templates for a relay of your own |
+| `tests/` | tests with a real browser |
 
-Nach `quarto add` liegt die Erweiterung im Projekt der Person unter `_extensions/EnginKarahan/pult/`, in diesem Repo unter
+After `quarto add`, the extension is in the person's project under `_extensions/EnginKarahan/pult/`. In this repository it is under
 `_extensions/pult/`.
 
-## Einbauen
+## Installing
 
-1. Prüfe mit `quarto --version`, ob Quarto ab 1.4 vorhanden ist.
-2. Sieh dir die Präsentation an, bevor du etwas änderst. Lege von der `.qmd`-Datei eine Sicherung an, falls der Ordner nicht unter
-   Versionsverwaltung steht.
-3. Führe im Ordner der `.qmd`-Datei `quarto add EnginKarahan/quarto-pult --no-prompt` aus.
-4. Trage im Kopf der `.qmd`-Datei `pult` unter `revealjs-plugins` ein und lass vorhandene Einträge stehen.
-5. Rendere und starte `quarto run _extensions/EnginKarahan/pult/server.ts NAME.html`. Mit `--ohne-browser` öffnet sich kein Fenster,
-   mit `--port=8200` beginnt die Suche nach einem freien Port dort.
-6. Prüfe, dass `S` die Sprecheransicht öffnet und `T` den QR-Code zeigt. Den Code scannt die Person selbst.
-7. Erkläre ihr den Ablauf beim Vortrag in höchstens fünf Sätzen.
+1. Check with `quarto --version` that Quarto 1.4 or later is available.
+2. Look at the presentation before you change anything. Back up the `.qmd` file if the folder is not under version control.
+3. In the folder of the `.qmd` file, run `quarto add EnginKarahan/quarto-pult --no-prompt`.
+4. Add `pult` to `revealjs-plugins` in the header of the `.qmd` file and leave existing entries in place.
+5. Render, then start `quarto run _extensions/EnginKarahan/pult/server.ts NAME.html`. With `--no-browser` no window opens, with
+   `--port=8200` the search for a free port starts there.
+6. Check that `S` opens the speaker view and `T` shows the QR code. The person scans the code themselves.
+7. Explain in five sentences at most what to do during the talk.
 
-Bringt die Präsentation ein eigenes Quarto-Format als Erweiterung mit, muss das Pult eventuell in dessen Ordner unter `_extensions/`
-liegen und in dessen `_extension.yml` unter `revealjs-plugins` stehen. Meldet Quarto, dass es das Plugin nicht findet, liegt es meist
-daran.
+`quarto use template EnginKarahan/quarto-pult --no-prompt` only works in an empty folder.
 
-Ohne Quarto genügt es, `qrcode.js`, `pult.js` und `haltepunkte.js` als Skripte in die Seite aufzunehmen. `window.Reveal` muss dort
-erreichbar sein.
+If the presentation uses its own Quarto format from an extension, Pult may have to be placed in the `_extensions/` folder of that format
+and listed under `revealjs-plugins` in its `_extension.yml`. This is the usual reason when Quarto reports that it cannot find the plugin.
 
-## Welcher Weg passt
+Without Quarto, include `qrcode.js`, `sprachen.js`, `pult.js` and `haltepunkte.js` as scripts in the page. `window.Reveal` has to be
+available there.
 
-Frage nach, wo die Präsentation beim Vortrag läuft.
+## Which way fits
 
-- Läuft sie vom Laptop, braucht es keinen Server. Empfiehl den Folienserver und den eigenen Hotspot, wenn das WLAN am Ort unbekannt ist.
-- Läuft sie von einer Website, genügt für die Sprecheransicht mit `S` ebenfalls die Erweiterung. Nur das Tablet braucht dort einen
-  eigenen Vermittler nach `server/ANLEITUNG.md`. Weise vorher darauf hin, dass dafür ein Linux-Server, eine eigene Adresse und ein
-  Zertifikat nötig sind.
-- Richte auf einem Server nichts ein, was die Person nicht ausdrücklich beauftragt hat, und sichere vorher, was du änderst.
+Ask where the presentation runs during the talk.
 
-## Anpassen
+- If it runs from the laptop, no server is needed. Recommend the slide server, and a hotspot of their own if they do not know the Wi-Fi at
+  the venue.
+- If it runs from a website, the extension alone is enough for the speaker view with `S`. Only the tablet needs a relay as described in
+  `server/README.md`. Say beforehand that this takes a Linux server, an address of their own and a certificate.
+- Do not set up anything on a server that the person has not explicitly asked for, and back up what you change.
 
-Kleine Wünsche und die passende Stelle in `pult.js`:
+## Language
 
-| Wunsch | Stelle |
+The interface follows `<meta name="pult-lang">` if present, otherwise the `lang` of the presentation. English steps in where a language or a
+text is missing. In `pult.js`, every visible text is written in German inside `wort("…")`, which looks up the translation in
+`sprachen.js`.
+
+- To add a language, copy a block in `sprachen.js`, change its two-letter code and translate the right-hand side. Use ’ instead of a
+  straight ' and no `<`, because the texts end up in HTML.
+- If you add or change a text in `pult.js`, update every block. `tests/texte_test.py` finds missing and leftover entries.
+- The messages in the terminal are in `server.ts` inside `sag(…)`, in the order German, English, Turkish, French, Spanish.
+
+## Adapting
+
+Common wishes and where to find them in `pult.js`:
+
+| Wish | Place |
 |---|---|
-| andere Tasten | `keydown` in `leinwand()` für `S` und `T`, `keydown` in `tablet()` für das Blättern |
-| Größe und Aussehen des Zeigers | `zeigen()` |
-| Zeigerfarben | die Knöpfe mit `data-c` in `tablet()` |
-| Farben und Schrift der Tablet-Ansicht | `TABLET_STIL()` |
-| Markierungen in den Notizen | die Klassen `stichworte`, `anker`, `exakt`, `woertlich` und `regie` in `TABLET_STIL()` |
-| andere Sprache | alle Texte stehen in `pult.js`, dazu die Ausgaben in `server.ts`. Die Tests suchen nach einigen dieser Texte |
-| neue Knöpfe | Knopf in `tablet()`, Meldung über `befehl()`, Empfang in `meldung()` der Leinwand |
+| other keys | `keydown` in `leinwand()` for `S` and `T`, `keydown` in `tablet()` for navigation |
+| size and look of the pointer | `zeigen()` |
+| pointer colors | the buttons with `data-c` in `tablet()` |
+| colors and fonts of the tablet view | `TABLET_STIL()` |
+| highlighting in the notes | classes `stichworte`, `anker`, `exakt`, `woertlich` and `regie` in `TABLET_STIL()`, their English names `keywords`, `phrase`, `exact` and `verbatim` are mapped where the notes are copied |
+| new buttons | button in `tablet()`, message through `befehl()`, handling in `meldung()` of the screen |
 
-`quarto update extension` überschreibt die Dateien der Erweiterung. Halte Anpassungen deshalb fest, am besten in einem eigenen Fork.
-Liegt die Erweiterung dann unter einem anderen Pfad, passe in `pult.js` die Zeile mit `STARTEN` an. Diesen Befehl nennt die Tafel,
-wenn der Folienserver nicht läuft.
+`quarto update extension` overwrites the files of the extension. Keep adaptations somewhere safe, ideally in a fork. If the extension
+then has a different path, adjust the line with `STARTEN` in `pult.js`. It holds the command that the panel shows when the slide server is
+not running.
 
-## Wie die Teile miteinander sprechen
+## How the parts talk to each other
 
-`pult.js` erkennt seine Rolle an der Adresse. Ohne Zusatz ist die Seite die Leinwand, mit `?pult=1#RAUM` das Tablet, mit
-`?pult=sprecher` die Sprecheransicht und mit `?pultvorschau=1` ein Vorschaurahmen.
+`pult.js` recognizes its role by the address. Without a suffix the page is the screen, with `?pult=1#ROOM` the tablet, with
+`?pult=sprecher` the speaker view and with `?pultvorschau=1` a preview frame.
 
-Alle Meldungen sind kleine JSON-Objekte mit dem Feld `v`.
+All messages are small JSON objects with the field `v`.
 
-| Richtung | Meldungen |
+| Direction | Messages |
 |---|---|
-| Tablet an Leinwand | `vor`, `zurueck`, `gehe` (`h`, `i`, `f`), `schwarz`, `zeiger` (`x`, `y`, `c`), `zeigerweg`, `film` (`a`), `puls` |
-| Leinwand an Tablet | `stand` (Folie, Schwarz, Film), `puls`, `hinweis` |
-| Vermittler | `hallo` zur Anmeldung, `willkommen`, `da`, `weg`, `lebt` |
+| tablet to screen | `vor` (next), `zurueck` (back), `gehe` (go to `h`, `i`, `f`), `schwarz` (black), `zeiger` (pointer `x`, `y`, `c`), `zeigerweg` (pointer gone), `film` (video, action `a`), `puls` (heartbeat) |
+| screen to tablet | `stand` (slide, black, video), `puls`, `hinweis` (notice) |
+| relay | `hallo` to sign in, `willkommen`, `da` (other side is there), `weg` (gone), `lebt` (alive) |
 
-`x` und `y` sind Anteile an der Folienfläche, damit der Punkt bei jeder Bildschirmgröße stimmt. Die Sprecheransicht benutzt dieselben
-Meldungen über `postMessage`, ohne Netz.
+`x` and `y` are fractions of the slide area, so the dot is in the right place at any screen size. The speaker view uses the same messages
+through `postMessage`, without a network.
 
-## Was erhalten bleiben muss
+## What has to stay
 
-- Vor dem Druck auf `T` entsteht keine Verbindung.
-- Ein Raum hat genau eine Leinwand und ein Tablet, belegte Plätze werden nicht neu vergeben. Beim Vermittler im Internet ist der Name
-  des Raums zudem der Abdruck des Schlüssels der Leinwand. Wer nur den QR-Code kennt, kann sie auch nach einem Neustart nicht
-  übernehmen.
-- Der Folienserver liefert nur unter seinem geheimen Pfad aus, nur bekannte Dateiarten und nichts außerhalb des Ordners.
-- Der Vermittler nimmt nur Websites aus `PULT_HERKUNFT` an, lauscht in der Voreinstellung nur auf `127.0.0.1` und schreibt keine Inhalte in Protokolle.
-- Filme laufen nie in der Vorschau, sonst käme der Ton doppelt.
-- Meldungen aus dem Netz landen nie ungeprüft in `innerHTML`.
-- Zugangsdaten und eigene Serveradressen gehören nicht ins Repo. `*.env` ist ausgeschlossen.
+- No connection before `T` is pressed.
+- A room has exactly one screen and one tablet, and taken places are not given away. On the relay, the name of the room is also the hash
+  of the screen's key. Someone who only knows the QR code cannot take over the screen, not even after a restart.
+- The slide server delivers files only under its secret path, only known file types and nothing outside the folder.
+- The relay accepts only websites listed in `PULT_HERKUNFT`, listens on `127.0.0.1` by default and logs no content.
+- Videos never play in the preview, otherwise the sound would be heard twice.
+- Messages from the network never go into `innerHTML` unchecked.
+- Credentials and server addresses of your own do not belong in the repository. `*.env` is excluded.
 
-## Prüfen
+## Testing
 
-Die Tests brauchen Quarto, Python und einen Browser für Playwright.
+The tests need Quarto, Python and a browser for Playwright.
 
 ```bash
 pip install playwright opencv-python
 playwright install chromium
 
-mkdir -p /tmp/pult-probe && cp -r _extensions template.qmd beispielfilm.* /tmp/pult-probe/
-(cd /tmp/pult-probe && quarto render template.qmd --output index.html)
+mkdir -p /tmp/pult-test && cp -r _extensions template.qmd example.* /tmp/pult-test/
+(cd /tmp/pult-test && quarto render template.qmd --output index.html)
 
 python3 tests/server_test.py
-python3 tests/pult_test.py /tmp/pult-probe --abriss
-python3 tests/sprecher_test.py /tmp/pult-probe --film --tablet
-python3 tests/film_test.py /tmp/pult-probe
+python3 tests/pult_test.py /tmp/pult-test --abriss
+python3 tests/sprecher_test.py /tmp/pult-test --film --tablet
+python3 tests/film_test.py /tmp/pult-test
+python3 tests/texte_test.py /tmp/pult-test
 ```
 
-`pult_test.py` liest den QR-Code vom Bild, verbindet ein zweites Browserfenster als Tablet und prüft Blättern, Zeiger, Neuladen und
-Verbindungsabbruch. Der Test ist für Linux und macOS geschrieben, unter Windows laufen die Teile mit `os.killpg` nicht.
+`pult_test.py` reads the QR code from a screenshot, connects a second browser window as the tablet and checks navigation, pointer,
+reloading and loss of connection. The tests are written for Linux and macOS. On Windows, the parts using `os.killpg` do not run.
 
-Behaupte nach einer Änderung nicht, dass sie funktioniert, bevor diese Tests durchgelaufen sind. Das Verhalten auf dem echten Tablet
-kann nur die Person selbst prüfen. Sag ihr, was sie dort ausprobieren soll.
+Do not claim that a change works before these tests have passed. Only the person can check how it behaves on their real tablet. Tell them
+what to try there.
 
-## Wenn etwas nicht geht
+## When something does not work
 
-| Zeichen | Ursache und Abhilfe |
+| Sign | Cause and remedy |
 |---|---|
-| Tablet öffnet die Seite nicht | Geräte sind nicht im selben Netz oder das WLAN trennt sie. Hotspot nehmen, auf der Tafel „Anderes Netz“ versuchen, Firewall prüfen |
-| „Diese Präsentation liegt nur auf diesem Laptop“ | Präsentation per Doppelklick oder mit `quarto preview` geöffnet. Folienserver starten |
-| „Für diese Website ist kein Vermittler eingetragen“ | `<meta name="pult-vermittler">` fehlt, siehe `server/ANLEITUNG.md` |
-| Vermittler antwortet mit 403 | Adresse der Website fehlt in `PULT_HERKUNFT` oder ist anders geschrieben, etwa ohne `www` |
-| Film startet nicht vom Tablet | Der Browser verlangt einen Klick in die Präsentation am Laptop, danach geht es |
-| Zeiger ist über einem Film im Vollbild unsichtbar | Den Vollbildknopf des Films nicht benutzen, sondern den Film auf der Folie groß anlegen |
-| Taste ohne Wirkung | Fokus liegt in einem Eingabefeld oder ein anderes Plugin belegt die Taste |
+| Tablet does not open the page | The devices are not on the same network, or the Wi-Fi keeps them apart. Use a hotspot, try "Other network" on the panel, check the firewall |
+| "This presentation exists only on this laptop" | Opened with a double click or with `quarto preview`. Start the slide server |
+| "No relay is configured for this website" | `<meta name="pult-relay">` is missing, see `server/README.md` |
+| Relay answers 403 | The address of the website is missing in `PULT_HERKUNFT` or spelled differently, for example without `www` |
+| Video does not start from the tablet | The browser wants one click into the presentation on the laptop, after that it works |
+| Pointer is hidden behind a full-screen video | Do not use the video's own full-screen button, make the video large on the slide instead |
+| A key does nothing | The focus is in an input field, or another plugin uses the key |

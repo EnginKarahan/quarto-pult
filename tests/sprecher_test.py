@@ -10,7 +10,7 @@
 import argparse, os, sys, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from pult_test import LW, VS, beenden, browser, server_starten
+from pult_test import LW, VS, WORT_VON, beenden, browser, server_starten
 
 ZEIGER = "+(document.getElementById('pult-zeiger')?.style.opacity||0)"
 
@@ -22,7 +22,7 @@ def pruefen(b, name, url, auth, a):
         if not wert or a.ausfuehrlich: print(f"  {'ok  ' if wert else 'FEHL'} {name}: {was} {zusatz}")
     zug = dict(http_credentials=dict(zip(("username", "password"), auth.split(":", 1)))) if auth else {}
     k = b.new_context(viewport=dict(width=1600, height=900), **zug)
-    fehler, leitungen = [], []
+    k.add_init_script(WORT_VON); fehler, leitungen = [], []
     L = k.new_page(); L.on("pageerror", lambda e: fehler.append(str(e)[:140])); L.on("websocket", lambda w: leitungen.append(w.url))
     L.goto(url, wait_until="domcontentloaded"); L.wait_for_function("window.Reveal&&Reveal.isReady&&Reveal.isReady()", timeout=25000); L.wait_for_timeout(300)
     def warten(f, ms=2500):
@@ -53,7 +53,7 @@ def pruefen(b, name, url, auth, a):
     L.wait_for_timeout(1900); soll("ruhend bleibt er", L.evaluate(ZEIGER) == 1)
     S.click("button[data-c='#2f7bff']"); soll("verlässt die Maus die Folie, verschwindet er", warten(lambda: L.evaluate(ZEIGER) == 0))
     hin(.3, .3); soll("Farbe gewechselt", warten(lambda: L.evaluate(ZEIGER) == 1 and "47, 123, 255" in L.evaluate("document.getElementById('pult-zeiger').style.background")), L.evaluate("document.getElementById('pult-zeiger').style.background")[:80])
-    S.click("button[data-c='#2f7bff']"); hin(.35, .35); L.wait_for_timeout(300); soll("gewählte Farbe noch einmal schaltet ab", L.evaluate(ZEIGER) == 0 and S.inner_text("#laser") == "Zeiger aus")
+    S.click("button[data-c='#2f7bff']"); hin(.35, .35); L.wait_for_timeout(300); soll("gewählte Farbe noch einmal schaltet ab", L.evaluate(ZEIGER) == 0 and S.get_attribute("#laser", "aria-pressed") == "false")
     S.mouse.down(); S.mouse.up(); hin(.36, .36); soll("Klick in die Folie schaltet ein", warten(lambda: L.evaluate(ZEIGER) == 1))
     S.keyboard.press("Escape"); soll("Esc schaltet aus", warten(lambda: L.evaluate(ZEIGER) == 0))
     if a.film:
@@ -72,7 +72,7 @@ def pruefen(b, name, url, auth, a):
     else: soll("keine Verbindung nach außen", not leitungen, str(leitungen))
     L.reload(wait_until="domcontentloaded"); L.wait_for_function("window.Reveal&&Reveal.isReady&&Reveal.isReady()", timeout=25000)
     v = L.evaluate(LW); L.wait_for_timeout(1500); S.click("#zurueck"); soll("nach dem Neuladen der Präsentation wieder verbunden", warten(lambda: S.evaluate("document.getElementById('lage').className") == "gut" and gleich(), 7000))
-    L.close(); soll("Präsentation zu, Fenster meldet es", warten2(S, lambda: "Präsentation ist zu" in S.inner_text("#lage"), 6000))
+    L.close(); soll("Präsentation zu, Fenster meldet es", warten2(S, lambda: S.evaluate("document.getElementById('lage').textContent==wortVon('Präsentation ist zu, du blätterst nur hier')"), 6000))
     soll("keine Skriptfehler", not [f for f in fehler if "Fenster" in f or "pult" in f.lower()], str(fehler[:3]))
     k.close(); print(f"{'OK  ' if all(ok) else 'FEHL'} {name} ({sum(ok)}/{len(ok)})", flush=True)
     return all(ok)

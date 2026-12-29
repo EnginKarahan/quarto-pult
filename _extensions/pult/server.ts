@@ -11,6 +11,10 @@
 // Abdruck des Schlüssels, den nur der Laptop hat. Das Tablet belegt seinen Platz mit einem eigenen Schlüssel, ein zweites
 // wird abgewiesen. Nach einem Neustart nennt der Laptop den Abdruck seines Tablets, der Platz bleibt also vergeben.
 
+/** Ausgaben im Terminal in der Sprache des Rechners. Reihenfolge: Deutsch, Englisch, Türkisch, Französisch, Spanisch. */
+const SPRACHE = ["de", "en", "tr", "fr", "es"].indexOf((navigator.language ?? "en").slice(0, 2).toLowerCase());
+const sag = (de: string, en: string, ...weitere: string[]): string => [de, en, ...weitere][SPRACHE] ?? en;
+
 type Rolle = "leinwand" | "tablet";
 interface Platz { schluessel: string; socket: WebSocket | null }
 interface Raum { leinwand?: Platz; tablet?: Platz; tabletAbdruck?: string; zuletzt: number }
@@ -130,10 +134,10 @@ setInterval(() => {
 function vermittler(): void {
   streng = true;
   const herkunft = new Set((Deno.env.get("PULT_HERKUNFT") ?? "").split(",").map((s) => s.trim()).filter(Boolean));
-  if (!herkunft.size) { console.error("PULT_HERKUNFT fehlt (erlaubte Websites, durch Komma getrennt)"); Deno.exit(2); }
+  if (!herkunft.size) { console.error(sag("PULT_HERKUNFT fehlt (erlaubte Websites, durch Komma getrennt)", "PULT_HERKUNFT is missing (allowed websites, separated by commas)")); Deno.exit(2); }
   const hostname = Deno.env.get("PULT_HOST") ?? "127.0.0.1";
   const port = Number(Deno.env.get("PULT_PORT") ?? "8095");
-  Deno.serve({ hostname, port, onListen: () => console.log(`Vermittler läuft auf ${hostname}:${port}`) }, (a) => {
+  Deno.serve({ hostname, port, onListen: () => console.log(sag("Vermittler läuft auf", "Relay is running on") + ` ${hostname}:${port}`) }, (a) => {
     const pfad = new URL(a.url).pathname;
     if (pfad === "/gesund") return new Response("ok\n");
     if (pfad !== "/ws" || a.headers.get("upgrade")?.toLowerCase() !== "websocket") return new Response("", { status: 404 });
@@ -155,7 +159,7 @@ const TYPEN: Record<string, string> = {
 
 /** Liefert Dateien samt Teilanfragen (Range), ohne die man in Filmen nicht springen kann. Unbekannte Dateiarten gibt es nicht. */
 async function datei(wurzel: string, pfad: string, a: Request): Promise<Response> {
-  const nichts = () => new Response("Nicht gefunden\n", { status: 404 });
+  const nichts = () => new Response(sag("Nicht gefunden\n", "Not found\n"), { status: 404 });
   if (a.method !== "GET" && a.method !== "HEAD") return new Response("", { status: 405 });
   let teile: string[];
   try { teile = pfad.split("/").map(decodeURIComponent).filter(Boolean); } catch { return nichts(); }
@@ -219,14 +223,16 @@ function oeffnen(url: string): void {
 }
 
 async function folienserver(args: string[]): Promise<void> {
-  const ohneBrowser = args.includes("--ohne-browser");
+  const ohneBrowser = args.includes("--ohne-browser") || args.includes("--no-browser");
   const portWunsch = Number(args.find((x) => x.startsWith("--port="))?.slice(7) ?? "8123");
   let name = args.find((x) => !x.startsWith("--"));
   if (!name) {
     const html = [...Deno.readDirSync(".")].filter((d) => d.isFile && d.name.endsWith(".html")).map((d) => d.name);
     if (html.length !== 1) {
-      console.error(html.length ? `Welche Präsentation? Es gibt ${html.join(", ")}` : "Hier liegt keine gerenderte Präsentation (.html).");
-      console.error("Aufruf: quarto run _extensions/EnginKarahan/pult/server.ts vortrag.html");
+      console.error(html.length ? sag("Welche Präsentation? Es gibt", "Which presentation? Found", "Hangi sunum? Bulunanlar:", "Quelle présentation ? Trouvées :", "¿Qué presentación? Encontradas:") + " " + html.join(", ")
+        : sag("Hier liegt keine gerenderte Präsentation (.html).", "There is no rendered presentation (.html) here.",
+          "Burada oluşturulmuş bir sunum (.html) yok.", "Il n’y a pas de présentation générée (.html) ici.", "Aquí no hay ninguna presentación generada (.html)."));
+      console.error(sag("Aufruf:", "Usage:", "Kullanım:", "Utilisation :", "Uso:") + " quarto run _extensions/EnginKarahan/pult/server.ts vortrag.html");
       Deno.exit(2);
     }
     name = html[0];
@@ -234,7 +240,8 @@ async function folienserver(args: string[]): Promise<void> {
   name = name.replace(/\.qmd$/, ".html").replaceAll("\\", "/");
   let voll: string;
   try { voll = await Deno.realPath(name); }
-  catch { console.error(`${name} gibt es nicht, erst mit „quarto render“ erzeugen.`); Deno.exit(2); }
+  catch { console.error(name + sag(" gibt es nicht, erst mit „quarto render“ erzeugen.", " does not exist, create it with `quarto render` first.",
+    " bulunamadı, önce `quarto render` ile oluşturun.", " n’existe pas, générez-la d’abord avec `quarto render`.", " no existe, genérela primero con `quarto render`.")); Deno.exit(2); }
   const ordner = await Deno.realPath(voll.slice(0, voll.lastIndexOf(SEP)) || SEP);
   const seite = encodeURIComponent(voll.slice(voll.lastIndexOf(SEP) + 1));
   // Geheimer Pfad: Ohne ihn bekommt im selben Netz niemand die Folien oder Notizen zu sehen
@@ -245,7 +252,7 @@ async function folienserver(args: string[]): Promise<void> {
   const antwort = async (a: Request, info: Deno.ServeHandlerInfo): Promise<Response> => {
     const u = new URL(a.url);
     const lokal = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes((info.remoteAddr as Deno.NetAddr).hostname);
-    if (!u.pathname.startsWith(`/${pfad}/`)) return new Response("Nicht gefunden\n", { status: 404 });
+    if (!u.pathname.startsWith(`/${pfad}/`)) return new Response(sag("Nicht gefunden\n", "Not found\n"), { status: 404 });
     const rest = u.pathname.slice(pfad.length + 2);
     if (rest === "ws") {
       if (a.headers.get("upgrade")?.toLowerCase() !== "websocket") return new Response("", { status: 404 });
@@ -263,10 +270,17 @@ async function folienserver(args: string[]): Promise<void> {
     catch (fehler) { if (!(fehler instanceof Deno.errors.AddrInUse) || port > portWunsch + 20) throw fehler; }
   }
   const url = `http://localhost:${port}/${pfad}/${seite}`;
-  console.log(`\nPräsentation:  ${url}`);
-  console.log(netze().length ? `Tablet:        in der Präsentation die Taste T drücken und den QR-Code scannen (Netz ${netze().join(", ")})`
-    : "Tablet:        Der Laptop ist in keinem Netz. Hotspot einschalten oder WLAN verbinden, dann Taste T.");
-  console.log("Beenden:       Strg+C\n");
+  console.log(sag("\nPräsentation:  ", "\nPresentation:  ", "\nSunum:         ", "\nPrésentation : ", "\nPresentación:  ") + url);
+  console.log(sag("Tablet:        ", "Tablet:        ", "Tablet:        ", "Tablette :     ", "Tableta:       ") + (netze().length
+    ? sag("in der Präsentation die Taste T drücken und den QR-Code scannen, Netz ", "press T in the presentation and scan the QR code, network ",
+      "sunumda T tuşuna basın ve QR kodunu okutun, ağ ", "appuyez sur T dans la présentation et scannez le QR code, réseau ",
+      "pulse T en la presentación y escanee el código QR, red ") + netze().join(", ")
+    : sag("Der Laptop ist in keinem Netz. Hotspot einschalten oder WLAN verbinden, dann Taste T.",
+      "The laptop is not on any network. Turn on a hotspot or connect to Wi-Fi, then press T.",
+      "Dizüstü bilgisayar hiçbir ağa bağlı değil. Kişisel erişim noktasını açın veya Wi-Fi’ye bağlanın, sonra T’ye basın.",
+      "L’ordinateur n’est connecté à aucun réseau. Activez un partage de connexion ou le Wi-Fi, puis appuyez sur T.",
+      "El portátil no está conectado a ninguna red. Active un punto de acceso o conéctese a una wifi y pulse T.")));
+  console.log(sag("Beenden:       Strg+C\n", "Quit:          Ctrl+C\n", "Çıkış:         Ctrl+C\n", "Quitter :      Ctrl+C\n", "Salir:         Ctrl+C\n"));
   if (!ohneBrowser) oeffnen(url);
 }
 

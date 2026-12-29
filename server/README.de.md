@@ -1,5 +1,7 @@
 # Eigener Vermittler für Präsentationen im Internet
 
+*[English version](README.md)*
+
 Diesen Teil braucht nur, wer Präsentationen auf einer eigenen Website zeigt und das Tablet dort über das Internet verbinden
 will. Für die Sprecheransicht am Laptop und für den Weg über WLAN oder Hotspot ist kein Server nötig.
 
@@ -43,7 +45,7 @@ TLS-Zertifikat dafür, zum Beispiel von Let's Encrypt.
    ```yaml
    include-in-header:
      text: |
-       <meta name="pult-vermittler" content="wss://pult.example.org/ws">
+       <meta name="pult-relay" content="wss://pult.example.org/ws">
    ```
 
 Ist die Präsentation auf der Website mit einem Passwort geschützt, fragt der Browser am Tablet ebenfalls danach.

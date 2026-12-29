@@ -1,7 +1,7 @@
 ---
-title: "Folien vom Tablet steuern"
-subtitle: "Beispielpräsentation für das Pult"
-lang: de
+title: "Run your slides from a tablet"
+subtitle: "Example presentation for Pult"
+lang: en
 format:
   revealjs:
     width: 1600
@@ -9,82 +9,82 @@ format:
     slide-number: true
 revealjs-plugins:
   - pult
-# Nur für Präsentationen auf einer eigenen Website mit eigenem Vermittler, siehe server/ANLEITUNG.md im Repo:
+# Only for presentations on your own website with your own relay, see server/README.md in the repository:
 # include-in-header:
 #   text: |
-#     <meta name="pult-vermittler" content="wss://pult.example.org/ws">
+#     <meta name="pult-relay" content="wss://pult.example.org/ws">
 ---
 
-## So geht es los
+## Getting started
 
-- Taste `S` öffnet die Sprecheransicht als eigenes Fenster
-- Taste `T` zeigt den QR-Code für das Tablet
-- Weiter mit den Knöpfen, den Pfeiltasten oder der Fernbedienung
-
-::: notes
-Diese Notizen stehen nur auf dem Tablet und in der Sprecheransicht.
-
-::: {.stichworte}
-Begrüßung, Thema, Ablauf
-:::
-
-[Diese Wendung]{.anker} ist zum Festhalten beim Sprechen, [71 Prozent]{.exakt} muss genau so fallen.
-[Diesen Satz spreche ich wörtlich.]{.woertlich}
-
-Regie: Kurz warten, dann weiter.
-:::
-
-## Zeigen, ohne zu malen
-
-| Am Tablet | Auf der Leinwand |
-|-----------|------------------|
-| Finger auf die Vorschau legen | ein Lichtpunkt an derselben Stelle |
-| Finger loslassen | der Punkt verschwindet |
-| „Schwarz“ drücken | die Leinwand wird dunkel |
+- `S` opens the speaker view in its own window
+- `T` shows the QR code for the tablet
+- Move on with the buttons, the arrow keys or a presenter remote
 
 ::: notes
-Den Finger auf die Tabelle in der Vorschau legen und langsam von Zeile zu Zeile fahren.
+These notes appear only on the tablet and in the speaker view.
+
+::: {.keywords}
+Welcome, topic, outline
 :::
 
-## Ein Film mit Haltepunkten
+[This phrase]{.phrase} is something to hold on to while speaking, [71 percent]{.exact} has to be said exactly like this.
+[I read this sentence word for word.]{.verbatim}
+
+Cue: Pause for a moment, then move on.
+:::
+
+## Pointing without drawing
+
+| On the tablet | On the screen |
+|---------------|---------------|
+| Touch the slide preview | a dot of light in the same place |
+| Lift your finger | the dot disappears |
+| Press “Black” | the screen goes dark |
+
+::: notes
+Put a finger on the table in the preview and move slowly from row to row.
+:::
+
+## A video with stops
 
 ```{=html}
-<video controls preload="auto" data-halte="15,25" style="width:1200px">
-  <source src="beispielfilm.mp4" type="video/mp4">
-  <source src="beispielfilm.webm" type="video/webm">
+<video controls preload="auto" data-stops="15,25" style="width:1200px">
+  <source src="example.mp4" type="video/mp4">
+  <source src="example.webm" type="video/webm">
 </video>
 ```
 
 ::: notes
-Der Film hält bei 15 und bei 25 Sekunden von selbst an.
+The video pauses by itself at 15 and at 25 seconds.
 
-Start, Anhalten und Springen gehen vom Tablet aus.
+Start, pause and jump from the tablet.
 :::
 
-## Schritt für Schritt
+## Step by step
 
 ::: incremental
-- Auch einzelne Punkte
-- erscheinen nacheinander
-- und das Tablet zieht mit
+- Single items
+- appear one after another
+- and the tablet keeps up
 :::
 
 ::: notes
-Das Tablet zeigt immer denselben Stand wie die Leinwand.
+The tablet always shows the same state as the screen.
 :::
 
-## Übersicht
+## Overview
 
-Ein Tippen auf die Foliennummer am Tablet öffnet die Liste aller Folien.
+Tapping the slide number on the tablet opens a list of all slides.
 
 ::: notes
-Von hier aus zurück zur ersten Folie springen.
+Jump back to the first slide from here.
 :::
 
-## Ende
+## The end
 
-Eigene Folien an die Stelle dieser Beispiele setzen, dann `quarto render`.
+Replace these examples with your own slides, then run `quarto render`.
 
 ::: notes
-Geschafft.
+Done.
 :::

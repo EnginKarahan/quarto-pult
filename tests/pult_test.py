@@ -14,6 +14,9 @@ import cv2
 from playwright.sync_api import sync_playwright
 
 SERVER = next(Path(__file__).resolve().parents[1].glob("*/pult/server.ts"))
+# Der deutsche Text aus pult.js in der Sprache, in der die Präsentation gerade angezeigt wird
+WORT_VON = """window.wortVon=de=>{const s=document.getElementById('pult-tafel')?.lang||document.documentElement.lang;
+  return s=='de'?de:((window.PULT_SPRACHEN||{})[s]||(window.PULT_SPRACHEN||{}).en||{})[de]||de}"""
 MITTE = "e=>{const b=e.getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]}"
 STELLE = "JSON.stringify([%s.getIndices().h,%s.getIndices().v||0,%s.getState().indexf??-1])"
 LW = STELLE.replace("%s", "Reveal")
@@ -26,7 +29,7 @@ def server_starten(ordner, port):
     ende = time.time() + 20
     while time.time() < ende:
         zeile = p.stdout.readline()
-        if "Präsentation:" in zeile:
+        if "http://localhost:" in zeile:
             return p, zeile.split()[-1]
         if not zeile and p.poll() is not None:
             break
@@ -56,6 +59,7 @@ def pruefen(b, ordner, url, auth, bilder):
     zug = dict(http_credentials=dict(zip(("username", "password"), auth.split(":", 1)))) if auth else {}
     kl = b.new_context(viewport=dict(width=1920, height=1080), **zug)
     kt = b.new_context(viewport=dict(width=1280, height=800), has_touch=True, **zug)
+    for k in (kl, kt): k.add_init_script(WORT_VON)
     fehler, fremd = [], []
     L = kl.new_page(); L.on("pageerror", lambda e: fehler.append(("Leinwand Pult " if "pult" in (str(e) + (e.stack or "")).lower() else "Leinwand ") + str(e)[:120]))
     L.on("websocket", lambda w: fremd.append(w.url))
@@ -116,13 +120,13 @@ def pruefen(b, ordner, url, auth, bilder):
     T.reload(wait_until="commit"); T.wait_for_function("document.getElementById('lage')?.className=='gut'", timeout=20000)
     T.wait_for_function("(document.getElementById('nr')?.textContent||'').includes('/')", timeout=30000); soll("Tablet neu geladen, wieder verbunden", warten(gleich, 5000))
     # Fremdes Tablet mit demselben Code
-    X = kt.browser.new_context(**zug).new_page(); X.goto(ziel, wait_until="commit")
-    soll("zweites Tablet abgewiesen", warten(lambda: "anderen Tablet" in (X.evaluate("document.getElementById('lage')?.textContent") or ""), 20000)); X.context.close()
+    X = kt.browser.new_context(**zug).new_page(); X.add_init_script(WORT_VON); X.goto(ziel, wait_until="commit")
+    soll("zweites Tablet abgewiesen", warten(lambda: X.evaluate("(e=>!!e&&e.className=='warn'&&e.textContent==wortVon('Schon mit einem anderen Tablet verbunden, am Laptop einen neuen Code holen'))(document.getElementById('lage'))"), 20000)); X.context.close()
     # Taste T mitten im Vortrag: kein Code auf der Leinwand
     L.keyboard.press("t"); L.wait_for_timeout(300)
-    soll("Taste T zeigt im Vortrag keinen Code", L.evaluate("(r=>r.querySelector('.q').hidden&&/verbunden/.test(r.querySelector('.l').textContent))(document.querySelector('#pult-tafel').shadowRoot)")); L.keyboard.press("t")
+    soll("Taste T zeigt im Vortrag keinen Code", L.evaluate("(r=>r.querySelector('.q').hidden&&r.querySelector('.l').textContent==wortVon('Tablet verbunden'))(document.querySelector('#pult-tafel').shadowRoot)")); L.keyboard.press("t")
     # Derselbe Link in einem zweiten Tab übernimmt, der erste holt sich den Platz mit einem Tippen zurück
-    Y = kt.new_page(); Y.goto(ziel, wait_until="commit"); uebernommen = warten(lambda: "anderen Tab," in T.inner_text("#lage"), 20000); Y.close()
+    Y = kt.new_page(); Y.goto(ziel, wait_until="commit"); uebernommen = warten(lambda: T.evaluate("document.getElementById('lage').textContent==wortVon('Läuft in einem anderen Tab, hier tippen zum Übernehmen')"), 20000); Y.close()
     if uebernommen: T.tap("#lage"); T.wait_for_function("document.getElementById('lage')?.className=='gut'&&document.getElementById('nr').textContent.includes('/')", timeout=30000)
     soll("zweiter Tab und zurück", uebernommen and warten(gleich, 5000))
     # Netz am Tablet weg: örtlich weiterblättern, danach wieder der Leinwand folgen
