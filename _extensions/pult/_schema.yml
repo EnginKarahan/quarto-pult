@@ -1,0 +1,22 @@
+# Completion and hover texts in editors with Quarto Wizard, https://m.canouil.dev/quarto-wizard/
+# Pult has no options under `extensions:`. Language and relay are set with <meta> tags, see the README.
+
+$schema: https://m.canouil.dev/quarto-wizard/assets/schema/v2/extension-schema.json
+
+attributes:
+  _any:
+    data-stops:
+      type: string
+      pattern: "^\\s*\\d+(\\.\\d+)?(\\s*,\\s*\\d+(\\.\\d+)?)*\\s*$"
+      description: "For videos. Seconds at which the video pauses by itself, separated by commas."
+      examples: ["15,25"]
+
+classes:
+  keywords:
+    description: "In speaker notes: blue card with keywords."
+  phrase:
+    description: "In speaker notes: yellow, something to hold on to while speaking."
+  exact:
+    description: "In speaker notes: red, has to be said exactly like this."
+  verbatim:
+    description: "In speaker notes: red background, read word for word."

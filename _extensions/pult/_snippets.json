@@ -1,0 +1,59 @@
+{
+  "Speaker notes": {
+    "prefix": "notes",
+    "body": [
+      "::: notes",
+      "::: {.keywords}",
+      "${1:Keywords for this slide}",
+      ":::",
+      "",
+      "${2:Notes}",
+      "",
+      "Cue: ${3:What to do next}",
+      ":::"
+    ],
+    "description": "Speaker notes with a keyword card and a cue"
+  },
+  "Phrase to hold on to": {
+    "prefix": "phrase",
+    "body": ["[${1:phrase}]{.phrase}"],
+    "description": "In speaker notes: something to hold on to while speaking"
+  },
+  "Exact wording": {
+    "prefix": "exact",
+    "body": ["[${1:71 percent}]{.exact}"],
+    "description": "In speaker notes: has to be said exactly like this"
+  },
+  "Read word for word": {
+    "prefix": "verbatim",
+    "body": ["[${1:Whole sentence.}]{.verbatim}"],
+    "description": "In speaker notes: read word for word"
+  },
+  "Video with stops": {
+    "prefix": "video-stops",
+    "body": [
+      "```{=html}",
+      "<video controls preload=\"auto\" src=\"${1:video.mp4}\" data-stops=\"${2:15,25}\"></video>",
+      "```"
+    ],
+    "description": "Video that pauses by itself at the given seconds"
+  },
+  "Interface language": {
+    "prefix": "language",
+    "body": [
+      "include-in-header:",
+      "  text: |",
+      "    <meta name=\"pult-lang\" content=\"${1|en,de,tr,fr,es|}\">"
+    ],
+    "description": "Document header: set the language of the Pult interface"
+  },
+  "Relay for presentations on a website": {
+    "prefix": "relay",
+    "body": [
+      "include-in-header:",
+      "  text: |",
+      "    <meta name=\"pult-relay\" content=\"${1:wss://pult.example.org/ws}\">"
+    ],
+    "description": "Document header: connect the tablet through your own relay"
+  }
+}
